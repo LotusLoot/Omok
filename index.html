@@ -151,7 +151,7 @@ details ul{padding-left:18px;margin:6px 0 0}details li{margin-bottom:4px}
 <script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
 <script>
 {
-// ===== Firebase 설정 (스매시 코트와 같은 프로젝트, rooms/omok_코드 아래를 씀) =====
+// ===== Firebase 설정 (스매시 코트와 같은 프로젝트, rooms/코드 아래에 game:'omok' 표시) =====
 const FIREBASE_CONFIG={
   apiKey:"AIzaSyCOzw8OiARLrte4Gl1gxVT9jrT3NDMCjKY",
   authDomain:"smash-court-9f300.firebaseapp.com",
@@ -478,27 +478,27 @@ async function fb(){if(FB)return FB;
   const Ap=await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js');
   const Db=await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js');
   FB={...Db,db:Db.getDatabase(Ap.initializeApp(FIREBASE_CONFIG,'omok'))};return FB}
-const R_=p=>FB.ref(FB.db,`rooms/omok_${NW.code}${p?'/'+p:''}`);
+const R_=p=>FB.ref(FB.db,`rooms/${NW.code}${p?'/'+p:''}`);
 function send(e){if(!FB||!NW.code)return;e.from=NW.host?'h':'g';FB.push(R_('ev'),e).catch(()=>say('전송에 실패했어요',1))}
 function nick(){const n=($('nick').value||'').trim().slice(0,10)||'플레이어';save();return n}
 function oerr(t){$('oerr').textContent=t}
-const fbErr=()=>oerr('연결에 실패했어요. 인터넷 연결을 확인해 주세요.');
+const fbErr=e=>{console.error(e);oerr('연결에 실패했어요. 인터넷 연결을 확인해 주세요.')};
 $('host').onclick=async()=>{oerr('');A();try{await fb()}catch(e){return fbErr()}
   const AB='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   try{for(let i=0;i<6;i++){NW.code=Array.from({length:4},()=>AB[Math.random()*AB.length|0]).join('');const s=await FB.get(R_());if(!s.exists())break}
     NW.host=true;NW.me=nick();NW.started=false;
-    await FB.set(R_(),{t:FB.serverTimestamp(),host:{name:NW.me}});FB.onDisconnect(R_()).remove();
+    await FB.set(R_(),{t:FB.serverTimestamp(),game:'omok',host:{name:NW.me}});FB.onDisconnect(R_()).remove();
     $('wcode').textContent=NW.code;show('wait');
     NW.offs.push(FB.onValue(R_('guest'),s=>{if(s.exists()&&!NW.started){NW.op=String(s.val().name||'친구').slice(0,10);beginOnline()}else if(!s.exists()&&NW.started)opLeft()}));
-  }catch(e){fbErr()}};
+  }catch(e){fbErr(e)}};
 $('join').onclick=async()=>{oerr('');A();const code=($('code').value||'').trim().toUpperCase();if(code.length!==4)return oerr('방 코드 4자리를 넣어 주세요.');
   try{await fb()}catch(e){return fbErr()}
   try{NW.code=code;const s=await FB.get(R_());if(!s.exists())return oerr('그 코드의 방이 없어요.');
-    const r=s.val();if(r.guest)return oerr('이미 두 명이 들어간 방이에요.');
+    const r=s.val();if(r.game!=='omok')return oerr('오목 방 코드가 아니에요.');if(r.guest)return oerr('이미 두 명이 들어간 방이에요.');
     NW.host=false;NW.me=nick();NW.op=String(r.host&&r.host.name||'친구').slice(0,10);NW.started=false;
     await FB.set(R_('guest'),{name:NW.me});FB.onDisconnect(R_('guest')).remove();
     NW.offs.push(FB.onValue(R_('host'),h=>{if(!h.exists()&&NW.started)opLeft()}));
-    beginOnline()}catch(e){fbErr()}};
+    beginOnline()}catch(e){fbErr(e)}};
 $('code').addEventListener('keydown',e=>{if(e.key==='Enter')$('join').click()});
 $('cancel').onclick=()=>{leaveOnline();show('menu')};
 function beginOnline(){NW.started=true;mode='online';oplayers=[{name:NW.me,color:B,wins:0},{name:NW.op,color:W,wins:0}];
